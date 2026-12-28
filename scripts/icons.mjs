@@ -1,11 +1,14 @@
-// Generates Android launcher icons and splash screens from assets/chek-logo.jpg
+// Generates Android launcher icons and splash screens from the CheK logo.
+// Uses assets/chek-logo.jpg when present, otherwise renders assets/chek-logo.svg.
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
 const res = path.join(root, 'android/app/src/main/res');
-const src = path.join(root, 'assets/chek-logo.jpg');
+const rasterLogo = path.join(root, 'assets/chek-logo.jpg');
+const src = fs.existsSync(rasterLogo) ? rasterLogo : path.join(root, 'assets/chek-logo.svg');
+const svgDensity = 600;
 
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
@@ -16,7 +19,8 @@ const mask = (size, radius) =>
 
 async function roundedLogo(size) {
   const radius = Math.round(size * 0.22);
-  return sharp(src)
+  const input = src.endsWith('.svg') ? sharp(src, { density: svgDensity }) : sharp(src);
+  return input
     .resize(size, size, { fit: 'cover' })
     .composite([{ input: mask(size, radius), blend: 'dest-in' }])
     .png()

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/chek-logo.jpg" alt="CheK" width="120" style="border-radius:28px" />
+  <img src="assets/chek-logo.svg" alt="CheK" width="120" />
 </p>
 
 <h1 align="center">CheK — تشك</h1>
@@ -9,7 +9,7 @@
   <a href="https://github.com/emadhamdy011130-prog/CheK/releases/latest">⬇️ تحميل آخر إصدار APK</a>
 </p>
 
----
+> شعار التطبيق متاح بصيغة SVG في `assets/chek-logo.svg`، وسكربتات البناء تحوّله تلقائيًا إلى أيقونات أندرويد وشاشات بداية ولوجو داخل التطبيق.
 
 ## ✨ الفكرة
 

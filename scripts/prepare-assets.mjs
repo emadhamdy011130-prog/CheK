@@ -11,8 +11,16 @@ function copy(src, dest) {
   return fs.statSync(dest).size;
 }
 
-// 1) App logo
-copy(path.join(root, 'assets/chek-logo.jpg'), path.join(root, 'public/brand/logo.jpg'));
+// 1) App logo (prefer the high-res raster logo; otherwise render the SVG source)
+const logoJpg = path.join(root, 'assets/chek-logo.jpg');
+const logoOut = path.join(root, 'public/brand/logo.jpg');
+if (fs.existsSync(logoJpg)) {
+  copy(logoJpg, logoOut);
+} else {
+  const { default: sharp } = await import('sharp');
+  fs.mkdirSync(path.dirname(logoOut), { recursive: true });
+  await sharp(path.join(root, 'assets/chek-logo.svg'), { density: 300 }).resize(512, 512).jpeg({ quality: 90 }).toFile(logoOut);
+}
 
 // 2) Offline OCR data for Tesseract.js (Arabic + English)
 const tess = path.join(root, 'public/tessdata');
