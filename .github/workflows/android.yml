@@ -7,6 +7,10 @@ on:
         description: 'Release tag to attach the APK to (optional, e.g. v1.0.0)'
         required: false
         default: ''
+      skip_fetch:
+        description: 'Skip the Open Food Facts fetch (faster build)'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -65,6 +69,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Fetch Egyptian product data from Open Food Facts (best effort)
+        if: ${{ !inputs.skip_fetch }}
         run: npm run data:fetch || true
         timeout-minutes: 10
 
