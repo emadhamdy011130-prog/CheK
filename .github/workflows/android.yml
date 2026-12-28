@@ -2,6 +2,11 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to attach the APK to (optional, e.g. v1.0.0)'
+        required: false
+        default: ''
   push:
     branches: [main]
     paths:
@@ -16,7 +21,7 @@ on:
       - '.github/workflows/android.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -38,10 +43,18 @@ jobs:
           java-version: 21
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform 37 and build tools
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+        run: |
+          set +o pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ ! -d "$SDK" ]; then SDK=/usr/local/lib/android/sdk; fi
+          SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKM" ]; then SDKM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)"; fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "sdkmanager=$SDKM"
+          (yes || true) | "$SDKM" --licenses > /dev/null 2>&1 || true
+          (yes || true) | "$SDKM" --install "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+          ls "$SDK/platforms" "$SDK/build-tools"
 
       - name: Set up Gradle 9.8.2
         uses: gradle/actions/setup-gradle@v4
@@ -53,6 +66,7 @@ jobs:
 
       - name: Fetch Egyptian product data from Open Food Facts (best effort)
         run: npm run data:fetch || true
+        timeout-minutes: 10
 
       - name: Build seed database
         run: npm run data:seed
@@ -77,3 +91,12 @@ jobs:
         with:
           name: CheK-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Attach APK to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "CheK-${TAG}.apk"
+          gh release upload "$TAG" "CheK-${TAG}.apk" --clobber
