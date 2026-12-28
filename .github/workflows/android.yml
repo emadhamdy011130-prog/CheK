@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'data/**'
+      - 'scripts/**'
+      - 'android-template/**'
+      - 'assets/**'
+      - 'package.json'
+      - 'capacitor.config.ts'
+      - 'index.html'
+      - '.github/workflows/android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform 37 and build tools
+        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+
+      - name: Set up Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Fetch Egyptian product data from Open Food Facts (best effort)
+        run: npm run data:fetch || true
+
+      - name: Build seed database
+        run: npm run data:seed
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Add Capacitor Android project
+        run: npx cap add android
+
+      - name: Apply CheK Android customizations (permissions, colors, icons, splash)
+        run: npm run android:assets
+
+      - name: Sync web assets into Android project
+        run: npx cap sync android
+
+      - name: Build release APK
+        run: cd android && gradle assembleRelease --no-daemon --console=plain
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CheK-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
